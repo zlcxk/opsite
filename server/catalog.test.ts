@@ -1,6 +1,23 @@
 import { describe, expect, it } from 'vitest';
 import type { CatalogCoverage, CatalogSource } from '../shared/types.js';
+import { normalizeGitHubEcosystem } from './adapters/github.js';
 import { catalog, categories } from './catalog.js';
+
+const acceptedAdvisoryEcosystems = [
+  'rubygems',
+  'npm',
+  'pip',
+  'maven',
+  'nuget',
+  'composer',
+  'go',
+  'rust',
+  'erlang',
+  'actions',
+  'pub',
+  'other',
+  'swift',
+];
 
 const knownCategories = [
   '容器与编排',
@@ -80,6 +97,10 @@ describe('built-in software catalog', () => {
       if (!source) continue;
       expect(source.config.package?.trim(), `${item.key} advisory package`).toBeTruthy();
       expect(source.config.ecosystem?.trim(), `${item.key} advisory ecosystem`).toBeTruthy();
+      expect(
+        acceptedAdvisoryEcosystems,
+        `${item.key} advisory ecosystem must be an API-accepted value`,
+      ).toContain(normalizeGitHubEcosystem(source.config.ecosystem));
     }
   });
 

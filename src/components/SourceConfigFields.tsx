@@ -62,7 +62,7 @@ export function SourceConfigFields({
             className="field-input"
             value={config.ecosystem ?? ''}
             onChange={(event) => update('ecosystem', event.target.value)}
-            placeholder="如 npm、Go、PyPI"
+            placeholder="如 npm、go、pip"
           />
         </label>
       </div>

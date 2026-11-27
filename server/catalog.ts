@@ -135,7 +135,7 @@ const entries: Entry[] = [
     website: 'https://helm.sh',
     repo: 'helm/helm',
     description: 'Kubernetes 应用包管理与发布工具。',
-    ghsa: { package: 'helm.sh/helm/v3', ecosystem: 'Go' },
+    ghsa: { package: 'helm.sh/helm/v3', ecosystem: 'go' },
     nvd: 'Helm',
   },
   {

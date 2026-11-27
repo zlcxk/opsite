@@ -54,6 +54,50 @@ function githubHeaders(): Record<string, string> {
   return headers;
 }
 
+/** Values accepted by the advisory API's `ecosystem` parameter. */
+const GITHUB_ECOSYSTEMS = [
+  'rubygems',
+  'npm',
+  'pip',
+  'maven',
+  'nuget',
+  'composer',
+  'go',
+  'rust',
+  'erlang',
+  'actions',
+  'pub',
+  'other',
+  'swift',
+] as const;
+
+const ECOSYSTEM_ALIASES: Record<string, string> = {
+  golang: 'go',
+  pypi: 'pip',
+  python: 'pip',
+  rubygem: 'rubygems',
+  cargo: 'rust',
+  crates: 'rust',
+};
+
+/**
+ * GitHub only accepts the lowercase names listed in GITHUB_ECOSYSTEMS; catalog
+ * metadata and older stored configs may use display names such as "Go".
+ */
+export function normalizeGitHubEcosystem(value: string | undefined): string | null {
+  const normalized = value?.trim().toLowerCase();
+  if (!normalized) return null;
+  const mapped = ECOSYSTEM_ALIASES[normalized] ?? normalized;
+  return (GITHUB_ECOSYSTEMS as readonly string[]).includes(mapped) ? mapped : normalized;
+}
+
+export function buildAdvisoryQuery(packageName: string, ecosystem: string | undefined): URLSearchParams {
+  const query = new URLSearchParams({ affects: packageName, per_page: '100' });
+  const normalized = normalizeGitHubEcosystem(ecosystem);
+  if (normalized) query.set('ecosystem', normalized);
+  return query;
+}
+
 export async function fetchGitHubReleases(context: AdapterContext): Promise<AdapterResult> {
   const repo = repoSlug(context.config.repo || '');
   const releases = await fetchJson<GitHubRelease[]>(
@@ -81,8 +125,7 @@ export async function fetchGitHubReleases(context: AdapterContext): Promise<Adap
 export async function fetchGitHubAdvisories(context: AdapterContext): Promise<AdapterResult> {
   const pkg = context.config.package?.trim();
   if (!pkg) throw new Error('缺少 GitHub Advisory package 标识');
-  const query = new URLSearchParams({ affects: pkg, per_page: '100' });
-  if (context.config.ecosystem?.trim()) query.set('ecosystem', context.config.ecosystem.trim());
+  const query = buildAdvisoryQuery(pkg, context.config.ecosystem);
 
   const advisories = await fetchJson<GitHubAdvisory[]>(`https://api.github.com/advisories?${query.toString()}`, {
     headers: githubHeaders(),
